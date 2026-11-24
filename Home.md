@@ -4,4 +4,5 @@ Bienvenido a la wiki personal de referencia rápida.
 
 ## Páginas
 
-- [[Página de prueba|Pagina-de-prueba]]
+- [Keychron K5 Pro — Atajos](Keychron-K5-Pro.md)
+- [Página de prueba](Pagina-de-prueba.md)
