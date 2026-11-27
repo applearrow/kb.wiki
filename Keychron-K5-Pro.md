@@ -3,6 +3,11 @@
 Guía rápida de combinaciones de teclas para el teclado **Keychron K5 Pro** (firmware QMK/VIA por defecto).
 
 ---
+## Linkado actual
+
+fn + 1: ms-home
+fn + 2: macbook work
+fn + 3: android
 
 ## Iluminación (Backlight)
 
