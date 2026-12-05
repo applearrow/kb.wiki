@@ -7,5 +7,6 @@ Bienvenido a la wiki personal de referencia rápida.
 - [Mac Studio — Energía y programación de reposo](Mac-Studio-Energia.md)
 - [macOS — Para qué sirven `/etc/zshenv` y `/etc/profile`](macOS-Shell-zshenv-y-profile.md)
 - [MDM Checklist — LiteLLM, Claude y Codex](MDM-Checklist-LiteLLM-Claude-Codex.md)
+- [SOPS — Gestión de secretos sin texto plano](SOPS-Gestion-de-secretos.md)
 - [VS Code — Extensiones de syntax highlighting](VS-Code-Extensiones.md)
 
