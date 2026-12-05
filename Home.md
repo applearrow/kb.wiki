@@ -4,6 +4,7 @@ Bienvenido a la wiki personal de referencia rápida.
 
 - [Keychron K5 Pro — Atajos](Keychron-K5-Pro.md)
 - [Antigravity CLI — Instrucciones durante una tarea](Antigravity-CLI-Instrucciones.md)
+- [Arquitectura de `applearrow.dev` (Landing pública + Hub privado)](Arquitectura-applearrow-dev.md)
 - [Mac Studio — Energía y programación de reposo](Mac-Studio-Energia.md)
 - [macOS — Para qué sirven `/etc/zshenv` y `/etc/profile`](macOS-Shell-zshenv-y-profile.md)
 - [MDM Checklist — LiteLLM, Claude y Codex](MDM-Checklist-LiteLLM-Claude-Codex.md)
