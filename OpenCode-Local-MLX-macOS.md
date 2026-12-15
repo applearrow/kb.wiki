@@ -137,8 +137,11 @@ mlx_lm.server --model ~/.lmstudio/models/mlx-community/Qwen3.6-35B-A3B-4bit --ho
 En tu proyecto (o cambiando de modelo dentro de la TUI con `/models`):
 
 ```fish
-opencode -m mlx//Users/pablo/.lmstudio/models/mlx-community/Qwen3.6-35B-A3B-4bit
+env OPENCODE_CONFIG_CONTENT='{"model":"mlx//Users/pablo/.lmstudio/models/mlx-community/Qwen3.6-35B-A3B-4bit"}' opencode --standalone
 ```
+
+> [!NOTE]
+> En OpenCode `v2.5+`, el flag `-m` / `--model` solo existe en los subcomandos `opencode mini` y `opencode run`, no en el comando raíz `opencode`. Para lanzar la TUI completa con otro modelo sin cambiar `opencode.json`, se pasa `OPENCODE_CONFIG_CONTENT` junto con `--standalone`.
 
 ### Comprobación rápida
 
