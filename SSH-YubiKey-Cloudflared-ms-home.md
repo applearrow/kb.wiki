@@ -151,7 +151,63 @@ ssh ms-home
 
 ---
 
-## 6. Solución de problemas
+## 6. Conexión desde Android (Debian en Terminal / Termux)
+
+> [!NOTE]
+> Aunque Debian incluye `openssh-client` con soporte `libfido2`, **Android no hace *passthrough* de dispositivos USB HID ni NFC** hacia la VM Debian de la app oficial **Terminal (AVF / `crosvm`)** ni hacia **Termux (`proot-distro`)** sin root. Sin acceso a `/dev/hidraw*`, no es posible ejecutar `ssh-keygen -K` ni autenticar con claves `ed25519-sk` directamente desde ese Debian.
+>
+> Además, las **YubiKey Security Key C NFC** solo soportan FIDO2/U2F (sin applet OpenPGP/PIV; ver [YubiKey (C NFC) — SSH FIDO2 y 2FA en macOS](YubiKey-SSH-y-2FA-macOS.md)), por lo que no aplica el puente clásico con OpenKeychain + OKC Agent.
+
+### Comprobación rápida de acceso USB HID
+
+Por si en una versión futura de Android/AVF se habilita el *passthrough* USB HID, conecta la YubiKey por USB-C y comprueba dentro del Debian:
+
+```bash
+ls -l /dev/hidraw*
+```
+
+Si apareciera un `/dev/hidraw*` accesible, los *handles* se descargarían igual que en el paso 3:
+
+```bash
+sudo apt update && sudo apt install -y openssh-client fido2-tools
+mkdir -p ~/.ssh && chmod 700 ~/.ssh
+cd ~/.ssh
+ssh-keygen -K
+```
+
+### Alternativa 1 (recomendada): Debian en Android + `cloudflared` + clave dedicada
+
+1. Genera en el Debian de Android una clave `ed25519` exclusiva para el móvil **protegida con *passphrase***:
+
+   ```bash
+   mkdir -p ~/.ssh && chmod 700 ~/.ssh
+   ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_ms_android -C "ms-android"
+   ```
+
+2. Añade `~/.ssh/id_ed25519_ms_android.pub` a `~/.ssh/authorized_keys` en `ms-home` (el comentario `ms-android` permite revocarla de forma independiente en caso de pérdida del móvil).
+3. Instala `cloudflared` (`arm64`) en el Debian de Android y añade en `~/.ssh/config`:
+
+   ```sshconfig
+   Host ms-home
+     HostName ssh.applearrow.dev
+     User pablo
+     IdentityFile ~/.ssh/id_ed25519_ms_android
+     IdentitiesOnly yes
+     ProxyCommand cloudflared access ssh --hostname %h
+   ```
+
+4. Conecta con `ssh ms-home`.
+
+> [!TIP]
+> Al renovar la sesión de **Cloudflare Access** en el navegador de Android, WebAuthn **sí** soporta la YubiKey por **NFC o USB-C**, por lo que el acceso mantiene doble barrera: YubiKey en Cloudflare Access + clave dedicada con *passphrase* en el dispositivo.
+
+### Alternativa 2: SSH en el navegador con Cloudflare Access
+
+Si habilitas **Browser Rendering (SSH)** en la aplicación de Cloudflare Access para `ssh.applearrow.dev`, puedes abrir una sesión SSH directamente desde Chrome en Android autenticándote con la YubiKey por NFC, sin instalar `cloudflared` ni mantener claves SSH en el móvil.
+
+---
+
+## 7. Solución de problemas
 
 | Síntoma / error | Causa | Solución |
 | :--- | :--- | :--- |
