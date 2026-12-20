@@ -2,6 +2,7 @@ Bienvenido a la wiki personal de referencia rápida.
 
 ## Páginas
 
+- [Android Terminal — Configuración desde cero](Android-Terminal-Configuracion-desde-cero.md)
 - [Keychron K5 Pro — Atajos](Keychron-K5-Pro.md)
 - [Antigravity CLI — Instrucciones durante una tarea](Antigravity-CLI-Instrucciones.md)
 - [Arquitectura de `applearrow.dev` (Landing pública + Hub privado)](Arquitectura-applearrow-dev.md)
