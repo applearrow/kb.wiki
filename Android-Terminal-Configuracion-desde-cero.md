@@ -1,13 +1,13 @@
 # Android Terminal — Configuración desde cero
 
-Guía paso a paso para preparar una terminal Debian limpia en **Android Terminal** tras un reset o instalación inicial: instalar los paquetes mínimos, autenticarse en **GitHub**, clonar los repositorios en su ruta canónica (`repos.toml`), ejecutar el *bootstrap* y configurar la conexión **SSH** a `ms-home` (`ssh.applearrow.dev`) mediante **Cloudflare Tunnel (`cloudflared`)**.
+Guía paso a paso para preparar una terminal Debian limpia en **Android Terminal** tras un reset o instalación inicial: instalar los paquetes mínimos, autenticarse en **GitHub**, clonar los repositorios en su ruta canónica (`repos.toml`), ejecutar el *bootstrap* y configurar la conexión **SSH** a `ms-home` (`ssh.applearrow.dev`) mediante **Cloudflare Tunnel (`cloudflared`)** y **certificados SSH efímeros (Short-Lived Certificates)**.
 
 ```mermaid
 flowchart LR
     APT["1. apt (git, curl, gh)"] --> GH["2. gh auth login (HTTPS)"]
     GH --> CLONE["3. Clonar repos en ~/dev/sysadmin"]
     CLONE --> BOOT["4. bootstrap.sh + shell-utils"]
-    BOOT --> SSH["5. cloudflared + clave SSH -> ms-home"]
+    BOOT --> SSH["5. cloudflared + cert efímero -> ms-home"]
 ```
 
 > [!NOTE]
@@ -120,61 +120,36 @@ gh repo clone applearrow/agents ~/dev/ai/agents/agents
 
 ---
 
-## 5. Configurar SSH hacia `ms-home` (`ssh.applearrow.dev`) con `cloudflared`
+## 5. Configurar SSH hacia `ms-home` (`ssh.applearrow.dev`) con certificados efímeros (`cloudflared`)
 
-Como Android Terminal no expone dispositivos USB HID/NFC hacia la VM Debian para usar `ed25519-sk` directamente, genera una clave `ed25519` exclusiva para el móvil (protegida con *passphrase* y con el comentario `ms-android` para poder identificarla y revocarla si hace falta):
+Gracias a **Cloudflare Access Short-Lived Certificates**, no necesitas generar ni subir claves SSH estáticas ni tocar `~/.ssh/authorized_keys` en `ms-home` tras cada reset de Android Terminal.
 
-```bash
-mkdir -p ~/.ssh
-chmod 700 ~/.ssh
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_ms_android -C "ms-android"
-```
-
-Ejecuta el script de configuración de SSH para `ms-home`, que verifica `cloudflared`, escribe el bloque `Host ms-home` en `~/.ssh/config` y lanza el login de Cloudflare Access:
+Configura `~/.ssh/config` e inicia sesión en Cloudflare Access (se abrirá Chrome para autenticarte con tu YubiKey por NFC o USB-C):
 
 ```bash
 cd ~/dev/sysadmin/android-terminal
-./scripts/setup-ssh-ms-home.sh --key ~/.ssh/id_ed25519_ms_android --login
+just ssh-ms-home
+cloudflared access login ssh.applearrow.dev
 ```
 
-*(Si prefieres usar la clave por defecto `~/.ssh/id_ed25519`, puedes ejecutar directamente `just ssh-ms-home` y luego `cloudflared access login ssh.applearrow.dev`.)*
+*(También puedes hacerlo en un solo comando con `./scripts/setup-ssh-ms-home.sh --login`.)*
+
+Al ejecutar `ssh ms-home`, `cloudflared access ssh-gen` solicita automáticamente un certificado SSH efímero (`~/.cloudflared/ssh.applearrow.dev-cf_key-cert.pub`) firmado por la CA de Cloudflare Access, que `ms-home` valida mediante `TrustedUserCAKeys /etc/ssh/ca.pub` y `/etc/ssh/auth_principals/pablo`.
+
+<details>
+<summary>Configuración única en infraestructura / servidor (y opción con clave estática)</summary>
+
+- **Cloudflare (OpenTofu):** la CA SSH de `ssh.applearrow.dev` se gestiona en `~/dev/infra/cloudflare` (`ssh_short_lived_certs`), y su clave pública se obtiene con `just ssh-ca-key ms-home`.
+- **Servidor (`ms-home`):** `sshd` confía en `/etc/ssh/ca.pub` mediante `/etc/ssh/sshd_config.d/060-cloudflare-ca.conf` (`TrustedUserCAKeys /etc/ssh/ca.pub` y `AuthorizedPrincipalsFile /etc/ssh/auth_principals/%u`), autorizando los *principals* de Access (`manzanoflecha` y `pablo.manzano`) en `/etc/ssh/auth_principals/pablo`.
+- **Modo alternativo con clave estática:** si en otro entorno prefieres usar una clave `ed25519` tradicional en `~/.ssh/authorized_keys`, ejecuta `./scripts/setup-ssh-ms-home.sh --static-key`.
+
+</details>
 
 ---
 
-## 6. Registrar la clave pública en `ms-home` (`~/.ssh/authorized_keys`)
+## 6. Probar la conexión y verificar el entorno
 
-En `ms-home`, el acceso SSH por contraseña está deshabilitado (`PasswordAuthentication no` en `/etc/ssh/sshd_config.d/050-hardening.conf`), así que `ssh-copy-id` con contraseña no funcionará.
-
-La forma más práctica desde Android es usar un **gist secreto temporal** aprovechando que ya tienes `gh` autenticado en ambos equipos:
-
-1. **En Android Terminal (`bash`)**, sube la clave pública a un gist secreto:
-
-   ```bash
-   gh gist create -d "ms-android-pubkey" ~/.ssh/id_ed25519_ms_android.pub
-   ```
-
-   Copia el ID del gist que aparece al final de la URL devuelta (o lístalo con `gh gist list`).
-
-2. **En `ms-home` (`fish`)**, revisa el contenido, añádelo a `~/.ssh/authorized_keys` y elimina el gist temporal:
-
-   ```fish
-   gh gist view <GIST_ID> --raw
-   printf '%s\n' (gh gist view <GIST_ID> --raw) >> ~/.ssh/authorized_keys
-   chmod 700 ~/.ssh
-   chmod 600 ~/.ssh/authorized_keys
-   gh gist delete <GIST_ID>
-   ```
-
-> [!WARNING]
-> Tras un reset de Android Terminal habrás generado una clave nueva con comentario `ms-android`. Conviene borrar de `~/.ssh/authorized_keys` en `ms-home` la línea antigua de `ms-android` para no acumular claves huérfanas.
-
-*(Alternativa si ya tienes el texto de la clave en el portapapeles de `ms-home`: `printf '%s\n' (pbpaste) >> ~/.ssh/authorized_keys`.)*
-
----
-
-## 7. Probar la conexión y verificar el entorno
-
-Desde Android Terminal, realiza la primera conexión en modo verboso para confirmar que Cloudflare Access y la clave pública funcionan:
+Desde Android Terminal, realiza la primera conexión en modo verboso para confirmar que Cloudflare Access emite el certificado efímero y `ms-home` lo acepta:
 
 ```bash
 ssh -v ms-home
@@ -195,13 +170,13 @@ cd ~/dev/sysadmin/shell-utils && just doctor
 
 ---
 
-## 8. Solución de problemas
+## 7. Solución de problemas
 
 | Síntoma / error | Causa | Solución |
 | :--- | :--- | :--- |
 | `.../shell-utils/bin/git-credential-gh-by-owner: not found` al hacer `git pull` | `~/.gitconfig-identities` apunta a una ruta antigua de `shell-utils` | Ejecuta `~/dev/sysadmin/shell-utils/bin/git_setup_identities` (o, si aún no has clonado `shell-utils`, ejecuta `rm -f ~/.gitconfig-identities && gh auth setup-git`). |
-| `Permission denied (publickey)` al conectar a `ms-home` | La clave pública de Android no está en `~/.ssh/authorized_keys` de `ms-home` o `IdentityFile` no coincide | Revisa `IdentityFile` en `~/.ssh/config` (debe apuntar a `~/.ssh/id_ed25519_ms_android`) y comprueba la última línea de `~/.ssh/authorized_keys` en `ms-home`. |
 | Error o expiración de sesión de Cloudflare Access | El token local de `cloudflared` ha caducado o aún no se ha emitido | Ejecuta `cloudflared access login ssh.applearrow.dev` y aprueba el acceso en el navegador con la YubiKey por NFC. |
+| `Permission denied (publickey)` al conectar con certificado efímero | El certificado no incluye un *principal* autorizado o falta la CA en `ms-home` | Inspecciona el certificado con `ssh-keygen -L -f ~/.cloudflared/ssh.applearrow.dev-cf_key-cert.pub` y verifica en `ms-home` `/etc/ssh/ca.pub`, `/etc/ssh/auth_principals/pablo` y `/etc/ssh/sshd_config.d/060-cloudflare-ca.conf`. |
 
 ---
 

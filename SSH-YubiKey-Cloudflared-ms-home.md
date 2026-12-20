@@ -175,31 +175,22 @@ cd ~/.ssh
 ssh-keygen -K
 ```
 
-### Alternativa 1 (recomendada): Debian en Android + `cloudflared` + clave dedicada
+### Alternativa 1 (recomendada): Debian en Android + `cloudflared` + Short-Lived Certificates
 
-1. Genera en el Debian de Android una clave `ed25519` exclusiva para el móvil **protegida con *passphrase***:
+Con **Cloudflare Access Short-Lived Certificates** configurados en `ssh.applearrow.dev` y `TrustedUserCAKeys /etc/ssh/ca.pub` en `ms-home`, no hace falta generar ni subir claves SSH estáticas en cada reset de Android Terminal.
 
-   ```bash
-   mkdir -p ~/.ssh && chmod 700 ~/.ssh
-   ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_ms_android -C "ms-android"
-   ```
+En el Debian de Android basta con seguir [Android Terminal — Configuración desde cero](Android-Terminal-Configuracion-desde-cero.md):
 
-2. Añade `~/.ssh/id_ed25519_ms_android.pub` a `~/.ssh/authorized_keys` en `ms-home` (el comentario `ms-android` permite revocarla de forma independiente en caso de pérdida del móvil).
-3. Instala `cloudflared` (`arm64`) en el Debian de Android y añade en `~/.ssh/config`:
+```bash
+cd ~/dev/sysadmin/android-terminal
+just ssh-ms-home
+cloudflared access login ssh.applearrow.dev
+ssh ms-home
+```
 
-   ```sshconfig
-   Host ms-home
-     HostName ssh.applearrow.dev
-     User pablo
-     IdentityFile ~/.ssh/id_ed25519_ms_android
-     IdentitiesOnly yes
-     ProxyCommand cloudflared access ssh --hostname %h
-   ```
+`cloudflared access ssh-gen` solicita automáticamente un certificado SSH temporal firmado por la CA de Cloudflare Access tras autenticarte en Chrome con tu YubiKey por **NFC o USB-C**.
 
-4. Conecta con `ssh ms-home`.
-
-> [!TIP]
-> Al renovar la sesión de **Cloudflare Access** en el navegador de Android, WebAuthn **sí** soporta la YubiKey por **NFC o USB-C**, por lo que el acceso mantiene doble barrera: YubiKey en Cloudflare Access + clave dedicada con *passphrase* en el dispositivo.
+*(Si alguna vez necesitas volver al modo con clave estática `ed25519` en `~/.ssh/authorized_keys`, puedes ejecutar `./scripts/setup-ssh-ms-home.sh --static-key`.)*
 
 ### Alternativa 2: SSH en el navegador con Cloudflare Access
 
