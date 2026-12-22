@@ -7,6 +7,7 @@ Bienvenido a la wiki personal de referencia rápida.
 - [Antigravity CLI — Instrucciones durante una tarea](Antigravity-CLI-Instrucciones.md)
 - [Arquitectura de `applearrow.dev` (Landing pública + Hub privado)](Arquitectura-applearrow-dev.md)
 - [Códigos de recuperación y 2FA — Procedimiento](Codigos-de-recuperacion-y-2FA.md)
+- [Ghostty — Notas y configuración](Ghostty.md)
 - [llmfit — Prueba recomendada en macOS](llmfit-Prueba-en-macOS.md)
 - [Mac Studio — Energía y programación de reposo](Mac-Studio-Energia.md)
 - [macOS — Para qué sirven `/etc/zshenv` y `/etc/profile`](macOS-Shell-zshenv-y-profile.md)
